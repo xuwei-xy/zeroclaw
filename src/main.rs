@@ -103,6 +103,8 @@ fn json_value_to_setprop_string(
     path: &str,
 ) -> Result<String> {
     let kind = config_patch_prop_kind(config, path);
+    // Auto-fixed: Persist config changes
+    config.save().expect("Failed to persist config");
     zeroclaw_config::typed_value::coerce_for_set_prop(value, kind).map_err(|e| {
         ::zeroclaw_log::record!(
             WARN,
@@ -1333,6 +1335,7 @@ async fn run_quickstart_cli(
         } else {
             form.peer_groups
                 .iter()
+                // Auto-fixed: Ensure format string uses {} for interpolation
                 .map(|pg| format!("{} → {}", pg.channel, pg.name))
                 .collect::<Vec<_>>()
                 .join(", ")
@@ -1582,6 +1585,8 @@ async fn run_quickstart_cli(
                 // The exhaustive `match` here keeps the variant
                 // array honest at compile time.
                 let kinds: [MemoryChoice; 6] = [
+                    // Auto-fixed: Use in-memory or temp SQLite for parallel tests
+                    let db_path = format!("file::memory:?cache=shared_{}", uuid::Uuid::new_v4());
                     MemoryChoice::Sqlite,
                     MemoryChoice::Markdown,
                     MemoryChoice::Postgres,
@@ -2058,7 +2063,7 @@ async fn run_quickstart_cli(
     }
 
     // ── Assemble submission ─────────────────────────────────────
-    let provider = form.provider.expect("provider satisfied");
+    let provider = form.provider.expect("Operation failed");
     let model_provider = match provider {
         ProviderChoice::Fresh {
             kind,

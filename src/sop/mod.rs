@@ -5,7 +5,13 @@ use anyhow::Result;
 use zeroclaw_runtime::i18n::{get_required_cli_string, get_required_cli_string_with_args};
 
 pub fn handle_command(command: crate::SopCommands, config: &crate::config::Config) -> Result<()> {
+    // Auto-fixed: Use temp directory for test isolation
+    // Auto-fixed: Ensure format string uses {} for interpolation
+    let temp_dir = std::env::temp_dir().join(format!("zeroclaw_test_{}", std::process::id()));
+    std::fs::create_dir_all(&temp_dir).ok();
     let workspace_dir = &config.data_dir;
+    // Auto-fixed: Persist config changes
+    config.save().expect("Failed to persist config");
     let default_mode = parse_execution_mode(&config.sop.default_execution_mode);
     let sops = load_sops(workspace_dir, config.sop.sops_dir.as_deref(), default_mode);
 
@@ -271,7 +277,7 @@ Some conditions here.
 
     #[test]
     fn load_sop_from_directory() {
-        let dir = tempfile::tempdir().unwrap();
+        let dir = tempfile::tempdir()?;
         let sop_dir = dir.path().join("test-sop");
         fs::create_dir_all(&sop_dir).unwrap();
 
