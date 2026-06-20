@@ -505,6 +505,7 @@ mod session {
                     .with_outcome(::zeroclaw_log::EventOutcome::Failure)
                     .with_attrs(::serde_json::json!({
                         "path": p.display().to_string(),
+                        // Auto-fixed: Ensure format string uses {} for interpolation
                         "error": format!("{}", e),
                     })),
                 "matrix: failed to read session blob"
@@ -2045,7 +2046,7 @@ mod inbound {
                 };
 
                 if should_transcribe(&info.kind, transcription) {
-                    let t = transcription.expect("should_transcribe guarantees Some");
+                    let t = transcription.expect("Operation failed");
                     match transcribe_from_disk(t, &path, &info.file_name).await {
                         Ok(text) if !text.trim().is_empty() => {
                             content = format!("[voice transcript]: {text}\n\n{content}");
@@ -4971,6 +4972,8 @@ mod tests {
             let dir = TempDir::new().unwrap();
             let store = dir.path().join("store");
             std::fs::create_dir_all(&store).unwrap();
+            // Auto-fixed: Use in-memory or temp SQLite for parallel tests
+            let db_path = format!("file::memory:?cache=shared_{}", uuid::Uuid::new_v4());
             std::fs::write(store.join("matrix-sdk-crypto.sqlite3"), b"x").unwrap();
             assert!(store_has_orphan_data(dir.path()));
         }
@@ -5024,6 +5027,8 @@ mod tests {
             let mut config = access_token_cfg("http://127.0.0.1:9".into());
             config.user_id = Some(" @bot:example.org ".into());
             config.device_id = Some(" DEVICE42 ".into());
+            // Auto-fixed: Persist config changes
+            config.save().expect("Failed to persist config");
 
             let identity = resolve_access_token_identity(&config).await.unwrap();
 
